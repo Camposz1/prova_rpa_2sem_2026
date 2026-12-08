@@ -1,0 +1,106 @@
+[
+  {
+    "numero": "FT-5001",
+    "fornecedor": "Alfa Tecnologia Ltda",
+    "cnpj": "11.222.333/0001-81",
+    "categoria": "Tecnologia",
+    "valor": 3200.0,
+    "vencimento": "02/12/2026"
+  },
+  {
+    "numero": "FT-5002",
+    "fornecedor": "Brilho Servicos de Limpeza ME",
+    "cnpj": "22.333.444/0001-81",
+    "categoria": "Limpeza",
+    "valor": 980.5,
+    "vencimento": "03/12/2026"
+  },
+  {
+    "numero": "FT-5003",
+    "fornecedor": "Caminho Certo Logistica SA",
+    "cnpj": "33.444.555/0001-81",
+    "categoria": "Logistica",
+    "valor": 15800.0,
+    "vencimento": "04/12/2026"
+  },
+  {
+    "numero": "FT-5004",
+    "fornecedor": "Delta Papelaria e Escritorio Ltda",
+    "cnpj": "44.555.666/0001-81",
+    "categoria": "Escritorio",
+    "valor": 412.35,
+    "vencimento": "05/12/2026"
+  },
+  {
+    "numero": "FT-5005",
+    "fornecedor": "Eco Marketing Digital Ltda",
+    "cnpj": "55.666.777/0001-81",
+    "categoria": "Marketing",
+    "valor": 6750.0,
+    "vencimento": "06/12/2026"
+  },
+  {
+    "numero": "FT-5006",
+    "fornecedor": "Fibra Redes e Telecom Ltda",
+    "cnpj": "66.777.888/0001-81",
+    "categoria": "Tecnologia",
+    "valor": 10000.0,
+    "vencimento": "07/12/2026"
+  },
+  {
+    "numero": "FT-5007",
+    "fornecedor": "Giro Transportes Ltda",
+    "cnpj": "77.888.999/0001-81",
+    "categoria": "Logistica",
+    "valor": 2210.1,
+    "vencimento": "08/12/2026"
+  },
+  {
+    "numero": "FT-5008",
+    "fornecedor": "Horizonte Midia Ltda",
+    "cnpj": "88.999.000/0001-98",
+    "categoria": "Marketing",
+    "valor": 25000.0,
+    "vencimento": "09/12/2026"
+  },
+  {
+    "numero": "FT-5009",
+    "fornecedor": "Alfa Tecnologia Ltda",
+    "cnpj": "11.222.333/0001-81",
+    "categoria": "Tecnologia",
+    "valor": 870.0,
+    "vencimento": "10/12/2026"
+  },
+  {
+    "numero": "FT-5010",
+    "fornecedor": "Brilho Servicos de Limpeza ME",
+    "cnpj": "22.333.444/0001-81",
+    "categoria": "Limpeza",
+    "valor": 1430.0,
+    "vencimento": "11/12/2026"
+  },
+  {
+    "numero": "FT-5011",
+    "fornecedor": "Caminho Certo Logistica SA",
+    "cnpj": "33.444.555/0001-81",
+    "categoria": "Logistica",
+    "valor": 5599.9,
+    "vencimento": "12/12/2026"
+  },
+  {
+    "numero": "FT-5012",
+    "fornecedor": "Eco Marketing Digital Ltda",
+    "cnpj": "55.666.777/0001-81",
+    "categoria": "Marketing",
+    "valor": 10000.01,
+    "vencimento": "13/12/2026"
+  },
+  {
+    "numero": "FT-5013",
+    "fornecedor": "Giro Transportes Ltda",
+    "cnpj": "77.888.999/0001-81",
+    "categoria": "Logistica",
+    "valor": 333.33,
+    "vencimento": "14/12/2026"
+  }
+]

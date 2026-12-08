@@ -1,0 +1,20 @@
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+header { background: #1f4e79; color: #fff; padding: 12px 24px; }
+header h1 { margin: 0; font-size: 20px; }
+main { padding: 24px; }
+.caixa { background: #fff; border: 1px solid #d0d7de; border-radius: 6px; padding: 20px; max-width: 900px; }
+label { display: block; margin-top: 12px; font-weight: bold; }
+input, select, textarea { padding: 6px; margin-top: 4px; width: 280px; }
+button { margin-top: 16px; padding: 8px 16px; cursor: pointer; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { border: 1px solid #d0d7de; padding: 6px 10px; text-align: left; }
+th { background: #eaeef2; }
+.erro { color: #b42318; }
+.ok { color: #1a7f37; }
+#lista-produtos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.produto-card { background: #fff; border: 1px solid #d0d7de; border-radius: 6px; padding: 12px; }
+.produto-card--promo { border-color: #d29922; }
+.preco--riscado { text-decoration: line-through; color: #888; margin-right: 8px; }
+.preco--promocional { color: #b42318; font-weight: bold; }
+.paginacao { padding: 0 24px 24px; }
+.paginacao a, .paginacao span { margin-right: 12px; }

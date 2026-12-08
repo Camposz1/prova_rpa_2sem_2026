@@ -1,0 +1,108 @@
+name: "Entrega - Prova Final (RPA)"
+
+# Valida a PR de entrega da Prova Final: o aluno envia apenas
+# entrega/<RA>.md com o link do seu fork. O codigo NAO
+# e corrigido aqui: o professor corrige cada fork separadamente.
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "entrega/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validar-entrega:
+    name: Validar arquivo de entrega
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do codigo da PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validar arquivos alterados e conteudo
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -uo pipefail
+          ERROS=0
+          ARQUIVOS="$(git diff --name-only "$BASE_SHA"...HEAD)"
+
+          {
+            echo "## Validacao da entrega"
+            echo ""
+            echo "Arquivos alterados na PR:"
+            echo '```'
+            echo "$ARQUIVOS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          QTD="$(printf '%s\n' "$ARQUIVOS" | grep -c . || true)"
+          if [ "$QTD" -ne 1 ]; then
+            echo ":x: A PR deve alterar exatamente 1 arquivo (entrega/<RA>.md). Alterados: $QTD." >> "$GITHUB_STEP_SUMMARY"
+            ERROS=1
+          fi
+
+          for f in $ARQUIVOS; do
+            if ! [[ "$f" =~ ^entrega/[0-9]+\.md$ ]]; then
+              echo ":x: Arquivo fora do padrao entrega/<RA>.md: \`$f\`" >> "$GITHUB_STEP_SUMMARY"
+              ERROS=1
+              continue
+            fi
+            if [ ! -f "$f" ]; then
+              echo ":x: \`$f\` foi removido; a PR deve adicionar o arquivo." >> "$GITHUB_STEP_SUMMARY"
+              ERROS=1
+              continue
+            fi
+
+            RA="$(basename "$f" .md)"
+            grep -Eq "^- RA: *${RA}\s*$" "$f" \
+              || { echo ":x: \`$f\`: campo 'RA' ausente ou diferente do nome do arquivo." >> "$GITHUB_STEP_SUMMARY"; ERROS=1; }
+            grep -Eq '^- Nome: *[^<[:space:]].*$' "$f" \
+              || { echo ":x: \`$f\`: campo 'Nome' nao preenchido." >> "$GITHUB_STEP_SUMMARY"; ERROS=1; }
+
+            REPO="$(grep -Eo 'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' "$f" | head -1 | sed 's/\.git$//')"
+            COMMIT="$(grep -E '^- Commit final:' "$f" | grep -Eo '[0-9a-f]{40}' | head -1)"
+
+            if [ -z "$REPO" ]; then
+              echo ":x: \`$f\`: link do repositorio (https://github.com/<usuario>/<repo>) nao encontrado." >> "$GITHUB_STEP_SUMMARY"
+              ERROS=1
+            elif ! git ls-remote "$REPO.git" HEAD >/dev/null 2>&1; then
+              echo ":x: \`$f\`: o repositorio $REPO nao esta acessivel (o fork precisa ser publico)." >> "$GITHUB_STEP_SUMMARY"
+              ERROS=1
+            else
+              echo ":white_check_mark: Repositorio acessivel: $REPO" >> "$GITHUB_STEP_SUMMARY"
+            fi
+
+            if [ -z "$COMMIT" ]; then
+              echo ":x: \`$f\`: 'Commit final' deve ter o hash completo (40 caracteres)." >> "$GITHUB_STEP_SUMMARY"
+              ERROS=1
+            elif [ -n "$REPO" ]; then
+              TMP="$(mktemp -d)"
+              if git -C "$TMP" init -q && git -C "$TMP" fetch -q --depth=1 "$REPO.git" "$COMMIT" 2>/dev/null; then
+                echo ":white_check_mark: Commit encontrado no fork: $COMMIT" >> "$GITHUB_STEP_SUMMARY"
+                git -C "$TMP" checkout -q FETCH_HEAD
+                if [ -f "$TMP/robo/main.py" ]; then
+                  echo ":white_check_mark: robo/main.py encontrado." >> "$GITHUB_STEP_SUMMARY"
+                else
+                  echo ":warning: robo/main.py ausente nesse commit." >> "$GITHUB_STEP_SUMMARY"
+                fi
+              else
+                echo ":x: \`$f\`: commit $COMMIT nao encontrado em $REPO." >> "$GITHUB_STEP_SUMMARY"
+                ERROS=1
+              fi
+              rm -rf "$TMP"
+            fi
+          done
+
+          if [ "$ERROS" -ne 0 ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Corrija os itens acima e atualize a PR (veja entrega/README.md)." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo ":white_check_mark: Entrega valida." >> "$GITHUB_STEP_SUMMARY"

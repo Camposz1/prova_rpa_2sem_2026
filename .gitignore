@@ -1,0 +1,10 @@
+# Proteção mínima do repositório da prova. A sua solução deve ter o próprio
+# robo/.gitignore (aula 14).
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+credentials.json
+token.json
+.DS_Store

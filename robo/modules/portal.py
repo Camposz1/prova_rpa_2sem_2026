@@ -2,13 +2,32 @@ import csv
 import logging
 import os
 from pathlib import Path
+
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import Select, WebDriverWait
+
 from config.settings import Config
-from modules.estado import carregar_estado, salvar_estado
+from modules.estado import carregar_estado, registrar_item
+from modules.lote import normalizar_valor
+
+# Conferir os códigos exatos na tabela categoria -> CC do README.md da prova
+MAPA_CENTRO_CUSTO: dict[str, str] = {
+    "ti": "CC-TI",
+    "tecnologia": "CC-TI",
+    "marketing": "CC-MKT",
+    "logistica": "CC-LOG",
+    "logística": "CC-LOG",
+    "infraestrutura": "CC-INFRA",
+    "administrativo": "CC-ADM",
+    "juridico": "CC-JUR",
+    "jurídico": "CC-JUR",
+    "rh": "CC-RH",
+    "financeiro": "CC-FIN",
+    "consultoria": "CC-CONS",
+}
 
 
 def _obter_credenciais(cfg: Config) -> tuple[str, str, str]:
@@ -31,22 +50,27 @@ def _criar_driver(headless: bool = False) -> webdriver.Chrome:
 def _selecionar_centro_custo(sel_el, categoria: str) -> str:
     select = Select(sel_el)
     cat_norm = categoria.strip().lower()
+    codigo_esperado = MAPA_CENTRO_CUSTO.get(cat_norm)
+
+    if codigo_esperado:
+        valores_disponiveis = [opt.get_attribute("value") for opt in select.options if opt.get_attribute("value")]
+        if codigo_esperado in valores_disponiveis:
+            select.select_by_value(codigo_esperado)
+            return codigo_esperado
+
     for opt in select.options:
-        if opt.get_attribute("value") and cat_norm in opt.text.strip().lower():
-            select.select_by_value(opt.get_attribute("value"))
-            return opt.get_attribute("value")
-    for opt in select.options:
-        if opt.get_attribute("value"):
-            select.select_by_value(opt.get_attribute("value"))
-            return opt.get_attribute("value")
-    raise ValueError("Nenhuma opção válida em centro-custo.")
+        val = opt.get_attribute("value")
+        if val and (cat_norm in opt.text.strip().lower() or cat_norm in val.lower()):
+            select.select_by_value(val)
+            return val
+
+    raise ValueError(f"Centro de custo não encontrado para a categoria '{categoria}'.")
 
 
 def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -> tuple[Path, Path]:
     url_login, usuario, senha = _obter_credenciais(cfg)
-    estado_path = cfg.saida_dir / "estado.json"
+    estado_path = cfg.estado_file
     estado = carregar_estado(estado_path)
-    estado.setdefault("portal", {})
 
     driver = _criar_driver(headless=False)
     wait = WebDriverWait(driver, cfg.timeout_segundos)
@@ -54,15 +78,15 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
     aprovacoes: list[dict[str, str]] = []
 
     try:
-        # 1. Login
+        # 1. Login (usando XPath)
         driver.get(url_login)
-        wait.until(EC.presence_of_element_located((By.ID, "usuario"))).send_keys(usuario)
-        driver.find_element(By.ID, "senha").send_keys(senha)
-        driver.find_element(By.ID, "entrar").click()
+        wait.until(EC.presence_of_element_located((By.XPATH, "//input[@id='usuario']"))).send_keys(usuario)
+        driver.find_element(By.XPATH, "//input[@id='senha']").send_keys(senha)
+        driver.find_element(By.XPATH, "//button[@id='entrar']").click()
         wait.until(EC.url_contains("faturas.html"))
         logger.info("Portal | Login realizado com sucesso.")
 
-        # 2. Extração paginada (Aula 08)
+        # 2. Extração paginada (CSS Selector)
         while True:
             wait.until(EC.visibility_of_element_located((By.ID, "conteudo")))
             linhas = driver.find_elements(By.CSS_SELECTOR, "#tabela-faturas tbody tr")
@@ -87,7 +111,7 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
 
         logger.info("Portal | %d faturas extraídas de todas as páginas.", len(faturas_extraidas))
 
-        # 3. Aprovações com Select, iframe, confirm e nova aba (Aula 09)
+        # 3. Aprovações com alçada, Select, iframe, confirm e nova aba
         if aprovar:
             base_portal = url_login.rsplit("/", 1)[0]
             for fat in faturas_extraidas:
@@ -95,6 +119,24 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
                 if numero in estado["portal"]:
                     logger.info("Portal | %s já processada (idempotência), pulando.", numero)
                     aprovacoes.append(estado["portal"][numero])
+                    continue
+
+                valor_num = normalizar_valor(fat["valor"]) or 0.0
+                if valor_num > cfg.limite_alcada:
+                    logger.warning(
+                        "Portal | %s acima da alçada (R$ %.2f > R$ %.2f) -> AGUARDANDO_HUMANO.",
+                        numero,
+                        valor_num,
+                        cfg.limite_alcada,
+                    )
+                    reg = {
+                        "numero": numero,
+                        "centro_custo": "",
+                        "status": "AGUARDANDO_HUMANO",
+                        "protocolo": "",
+                    }
+                    registrar_item(estado_path, estado, "portal", numero, reg)
+                    aprovacoes.append(reg)
                     continue
 
                 driver.get(f"{base_portal}/aprovar.html?numero={numero}")
@@ -111,11 +153,12 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
                 wait.until(EC.frame_to_be_available_and_switch_to_it((By.ID, "frame-observacao")))
                 textarea = wait.until(EC.presence_of_element_located((By.ID, "observacao")))
                 textarea.clear()
-                textarea.send_keys(f"Aprovado automaticamente pelo robo (RA {cfg.ra_aluno}).")
+                # Conferir o texto exato pedido no README.md da prova
+                textarea.send_keys(f"Aprovado automaticamente pelo robô RPA - RA {cfg.ra_aluno}")
                 driver.switch_to.default_content()
 
-                # Clica em aprovar e aceita o confirm()
-                driver.find_element(By.ID, "aprovar").click()
+                # Clica em aprovar (XPath) e aceita o confirm()
+                driver.find_element(By.XPATH, "//button[@id='aprovar']").click()
                 wait.until(EC.alert_is_present())
                 driver.switch_to.alert.accept()
 
@@ -129,7 +172,12 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
                 if erros:
                     msg_erro = erros[0].text.strip()
                     logger.warning("Portal | %s não aprovada: %s", numero, msg_erro)
-                    reg = {"numero": numero, "centro_custo": cc_codigo, "protocolo": msg_erro}
+                    reg = {
+                        "numero": numero,
+                        "centro_custo": cc_codigo,
+                        "status": "ERRO",
+                        "protocolo": "",
+                    }
                 else:
                     aba_principal = driver.current_window_handle
                     driver.find_element(By.ID, "link-comprovante").click()
@@ -142,26 +190,30 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
                     driver.close()
                     driver.switch_to.window(aba_principal)
 
-                    reg = {"numero": numero, "centro_custo": cc_codigo, "protocolo": protocolo}
+                    reg = {
+                        "numero": numero,
+                        "centro_custo": cc_codigo,
+                        "status": "APROVADO",
+                        "protocolo": protocolo,
+                    }
                     logger.info("Portal | %s aprovada (CC=%s, protocolo=%s).", numero, cc_codigo, protocolo)
 
-                estado["portal"][numero] = reg
-                salvar_estado(estado_path, estado)
+                registrar_item(estado_path, estado, "portal", numero, reg)
                 aprovacoes.append(reg)
     finally:
         driver.quit()
 
     cfg.saida_dir.mkdir(parents=True, exist_ok=True)
-    arq_faturas = cfg.saida_dir / "portal_faturas.csv"
-    with arq_faturas.open("w", encoding="utf-8", newline="") as f:
+    arq_pendencias = cfg.saida_dir / "portal_pendencias.csv"
+    with arq_pendencias.open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["numero", "fornecedor", "cnpj", "categoria", "valor", "vencimento"])
         w.writeheader()
         w.writerows(faturas_extraidas)
 
     arq_aprov = cfg.saida_dir / "portal_aprovacoes.csv"
     with arq_aprov.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["numero", "centro_custo", "protocolo"])
+        w = csv.DictWriter(f, fieldnames=["numero", "centro_custo", "status", "protocolo"])
         w.writeheader()
         w.writerows(aprovacoes)
 
-    return arq_faturas, arq_aprov
+    return arq_pendencias, arq_aprov

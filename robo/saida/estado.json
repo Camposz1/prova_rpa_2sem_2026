@@ -1,0 +1,156 @@
+{
+  "erp": {
+    "NF-2026-0103": {
+      "id_erp": "ERP-A76A05",
+      "numero": "NF-2026-0103"
+    },
+    "NF-2026-0101": {
+      "id_erp": "ERP-89C163",
+      "numero": "NF-2026-0101"
+    },
+    "NF-2026-0104": {
+      "id_erp": "ERP-A703C7",
+      "numero": "NF-2026-0104"
+    },
+    "NF-2026-0106": {
+      "id_erp": "ERP-AD6E1F",
+      "numero": "NF-2026-0106"
+    },
+    "NF-2026-0107": {
+      "id_erp": "ERP-ACDF0C",
+      "numero": "NF-2026-0107"
+    },
+    "NF-2026-0102": {
+      "id_erp": "ERP-B85CC1",
+      "numero": "NF-2026-0102"
+    },
+    "NF-2026-0105": {
+      "id_erp": "ERP-4CE774",
+      "numero": "NF-2026-0105"
+    },
+    "NF-2026-0109": {
+      "id_erp": "ERP-32628F",
+      "numero": "NF-2026-0109"
+    },
+    "NF-2026-0110": {
+      "id_erp": "ERP-138B1C",
+      "numero": "NF-2026-0110"
+    },
+    "NF-2026-0112": {
+      "id_erp": "ERP-CFF824",
+      "numero": "NF-2026-0112"
+    },
+    "NF-2026-0108": {
+      "id_erp": "ERP-1D7EF2",
+      "numero": "NF-2026-0108"
+    },
+    "NF-2026-0111": {
+      "id_erp": "ERP-4210F3",
+      "numero": "NF-2026-0111"
+    }
+  },
+  "portal": {
+    "FT-5001": {
+      "numero": "FT-5001",
+      "centro_custo": "CC-100",
+      "protocolo": "PRT-D5DB4539"
+    },
+    "FT-5002": {
+      "numero": "FT-5002",
+      "centro_custo": "CC-200",
+      "protocolo": "PRT-1FEFC679"
+    },
+    "FT-5003": {
+      "numero": "FT-5003",
+      "centro_custo": "CC-300",
+      "protocolo": "Erro: valor acima do limite de alcada do robo"
+    },
+    "FT-5004": {
+      "numero": "FT-5004",
+      "centro_custo": "CC-400",
+      "protocolo": "PRT-86FD9541"
+    },
+    "FT-5005": {
+      "numero": "FT-5005",
+      "centro_custo": "CC-500",
+      "protocolo": "PRT-E8459C81"
+    },
+    "FT-5006": {
+      "numero": "FT-5006",
+      "centro_custo": "CC-100",
+      "protocolo": "PRT-CEA98EF5"
+    },
+    "FT-5007": {
+      "numero": "FT-5007",
+      "centro_custo": "CC-300",
+      "protocolo": "PRT-BE01DBF5"
+    },
+    "FT-5008": {
+      "numero": "FT-5008",
+      "centro_custo": "CC-500",
+      "protocolo": "Erro: valor acima do limite de alcada do robo"
+    },
+    "FT-5009": {
+      "numero": "FT-5009",
+      "centro_custo": "CC-100",
+      "protocolo": "PRT-6718876B"
+    },
+    "FT-5010": {
+      "numero": "FT-5010",
+      "centro_custo": "CC-200",
+      "protocolo": "PRT-AF7BA79E"
+    },
+    "FT-5011": {
+      "numero": "FT-5011",
+      "centro_custo": "CC-300",
+      "protocolo": "PRT-0BADD4E4"
+    },
+    "FT-5012": {
+      "numero": "FT-5012",
+      "centro_custo": "CC-500",
+      "protocolo": "Erro: valor acima do limite de alcada do robo"
+    },
+    "FT-5013": {
+      "numero": "FT-5013",
+      "centro_custo": "CC-300",
+      "protocolo": "PRT-3A6606E0"
+    }
+  },
+  "desktop": {
+    "PG-0101": {
+      "cnpj": "11.222.333/0001-81",
+      "valor": "1250,00",
+      "vencimento": "05/12/2026"
+    },
+    "PG-0102": {
+      "cnpj": "22.333.444/0001-81",
+      "valor": "830,40",
+      "vencimento": "06/12/2026"
+    },
+    "PG-0104": {
+      "cnpj": "44.555.666/0001-81",
+      "valor": "450,90",
+      "vencimento": "08/12/2026"
+    },
+    "PG-0108": {
+      "cnpj": "77.888.999/0001-81",
+      "valor": "2999,99",
+      "vencimento": "12/12/2026"
+    },
+    "PG-0201": {
+      "cnpj": "88.999.000/0001-98",
+      "valor": "640,00",
+      "vencimento": "14/12/2026"
+    },
+    "PG-0301": {
+      "cnpj": "66.777.888/0001-81",
+      "valor": "5432,10",
+      "vencimento": "21/12/2026"
+    },
+    "PG-0302": {
+      "cnpj": "77.888.999/0001-81",
+      "valor": "199,90",
+      "vencimento": "22/12/2026"
+    }
+  }
+}

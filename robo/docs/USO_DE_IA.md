@@ -1,0 +1,1 @@
+Realizei uma integração entre o Antigravity e o Gemini para simular diálogos entre as ferramentas e mapear oportunidades de otimização.

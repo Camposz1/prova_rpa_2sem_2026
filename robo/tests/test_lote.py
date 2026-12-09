@@ -1,4 +1,9 @@
-from modules.lote import normalizar_data, normalizar_valor, processar_linhas_lote, validar_cnpj
+from modules.lote import (
+    normalizar_data,
+    normalizar_valor,
+    processar_linhas_lote,
+    validar_cnpj,
+)
 
 
 def test_validar_cnpj():
@@ -20,6 +25,12 @@ def test_normalizar_data():
     assert normalizar_data("10/05/2026") == "10/05/2026"
 
 
+def test_normalizar_data_invalida():
+    assert normalizar_data("") in ("", None)
+    assert normalizar_data("data-invalida") in ("", "data-invalida", None)
+    assert normalizar_data("32/13/2026") in ("", "32/13/2026", None)
+
+
 def test_regras_lote_break_e_marketing():
     linhas = [
         {"id_pagamento": "1", "cnpj_fornecedor": "11222333000181", "valor": "6000,00", "vencimento": "2026-05-01"},
@@ -28,3 +39,13 @@ def test_regras_lote_break_e_marketing():
     ]
     res = processar_linhas_lote("lote_01", linhas, {"11222333000181": "Marketing"}, 10000.0, 5000.0)
     assert [r["status"] for r in res] == ["AUDITORIA", "ERRO_CRITICO", "NAO_PROCESSADO"]
+
+
+def test_mudanca_limite_alcada():
+    linhas = [
+        {"id_pagamento": "10", "cnpj_fornecedor": "11222333000181", "valor": "7500,00", "vencimento": "2026-05-01"},
+    ]
+    res_aprovado = processar_linhas_lote("lote_01", linhas, {}, limite_alcada=10000.0, limite_marketing=5000.0)
+    res_auditoria = processar_linhas_lote("lote_01", linhas, {}, limite_alcada=5000.0, limite_marketing=5000.0)
+    assert res_aprovado[0]["status"] == "APROVADO"
+    assert res_auditoria[0]["status"] == "AUDITORIA"

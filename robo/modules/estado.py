@@ -7,10 +7,15 @@ _LOCK = threading.Lock()
 
 
 def carregar_estado(caminho: Path) -> dict[str, Any]:
-    if not caminho.exists():
-        return {"erp": {}, "portal": {}}
-    with caminho.open("r", encoding="utf-8") as f:
-        return json.load(f)
+    with _LOCK:
+        if not caminho.exists():
+            return {"erp": {}, "portal": {}, "desktop": {}}
+        with caminho.open("r", encoding="utf-8") as f:
+            dados = json.load(f)
+        dados.setdefault("erp", {})
+        dados.setdefault("portal", {})
+        dados.setdefault("desktop", {})
+        return dados
 
 
 def salvar_estado(caminho: Path, estado: dict[str, Any]) -> None:
@@ -20,6 +25,16 @@ def salvar_estado(caminho: Path, estado: dict[str, Any]) -> None:
             json.dump(estado, f, ensure_ascii=False, indent=2)
 
 
+def registrar_item(caminho: Path, estado: dict[str, Any], secao: str, chave: str, valor: Any) -> None:
+    """Atualiza o dicionário e grava em disco atomicamente sob o mesmo lock."""
+    with _LOCK:
+        estado.setdefault(secao, {})[chave] = valor
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        with caminho.open("w", encoding="utf-8") as f:
+            json.dump(estado, f, ensure_ascii=False, indent=2)
+
+
 def limpar_estado(caminho: Path) -> None:
-    if caminho.exists():
-        caminho.unlink()
+    with _LOCK:
+        if caminho.exists():
+            caminho.unlink()

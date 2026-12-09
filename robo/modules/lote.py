@@ -1,3 +1,79 @@
+import csv
+import logging
+import re
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+
+from config.settings import Config
+
+
+def limpar_digitos(texto: str) -> str:
+    return re.sub(r"\D", "", texto or "")
+
+
+def validar_cnpj(cnpj: str) -> bool:
+    digitos = limpar_digitos(cnpj)
+    if len(digitos) != 14 or digitos == digitos[0] * 14:
+        return False
+
+    def calc_dv(base: str, pesos: list[int]) -> str:
+        soma = sum(int(d) * p for d, p in zip(base, pesos))
+        resto = soma % 11
+        return "0" if resto < 2 else str(11 - resto)
+
+    dv1 = calc_dv(digitos[:12], [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
+    dv2 = calc_dv(digitos[:13], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
+    return digitos[-2:] == dv1 + dv2
+
+
+def formatar_cnpj(cnpj: str) -> str:
+    d = limpar_digitos(cnpj)
+    if len(d) != 14:
+        return cnpj
+    return f"{d[:2]}.{d[2:5]}.{d[5:8]}/{d[8:12]}-{d[12:]}"
+
+
+def normalizar_valor(valor_raw: str) -> float | None:
+    if not valor_raw:
+        return None
+    s = valor_raw.strip().replace("R$", "").replace(" ", "")
+    if "," in s and "." in s:
+        s = s.replace(".", "").replace(",", ".")
+    elif "," in s:
+        s = s.replace(",", ".")
+    try:
+        return round(float(s), 2)
+    except ValueError:
+        return None
+
+
+def normalizar_data(data_raw: str) -> str:
+    if not data_raw or not data_raw.strip():
+        return ""
+    texto = data_raw.strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(texto, fmt).strftime("%d/%m/%Y")
+        except ValueError:
+            continue
+    return ""
+
+
+def carregar_categorias_fornecedores(caminho: Path) -> dict[str, str]:
+    mapa: dict[str, str] = {}
+    if not caminho.exists():
+        return mapa
+    df = pd.read_excel(caminho)
+    for _, row in df.iterrows():
+        doc = limpar_digitos(str(row.get("documento", row.get("cnpj", ""))))
+        cat = str(row.get("categoria", "")).strip()
+        if doc:
+            mapa[doc] = cat
+    return mapa
+
+
 def processar_linhas_lote(
     nome_lote: str,
     linhas: list[dict[str, str]],

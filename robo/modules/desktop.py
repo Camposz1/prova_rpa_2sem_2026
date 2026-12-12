@@ -10,6 +10,7 @@ from modules.estado import carregar_estado, registrar_item
 
 TERMOS_TITULO_ERP = ("erp", "contafacil", "contafácil", "legado")
 TERMOS_JANELA_ERRO = ("erro", "error", "aviso", "falha", "atenção", "atencao")
+TERMOS_IGNORAR_JANELA = ("visual studio code", "powershell", "cmd.exe", "terminal")
 
 
 def _formatar_valor_desktop(valor: str) -> str:
@@ -20,7 +21,11 @@ def _formatar_valor_desktop(valor: str) -> str:
 def _localizar_janela_erp():
     for win in pyautogui.getAllWindows():
         titulo = (win.title or "").strip().lower()
-        if titulo and any(termo in titulo for termo in TERMOS_TITULO_ERP):
+        if not titulo:
+            continue
+        if any(ign in titulo for ign in TERMOS_IGNORAR_JANELA):
+            continue
+        if any(termo in titulo for termo in TERMOS_TITULO_ERP):
             if not any(err in titulo for err in TERMOS_JANELA_ERRO):
                 return win
     return None
@@ -46,7 +51,8 @@ def executar_desktop(cfg: Config, logger: logging.Logger) -> Path:
     with lote_csv.open("r", encoding="utf-8") as f:
         aprovados = [r for r in csv.DictReader(f) if r.get("status") == "APROVADO"]
 
-    pendentes = [item for item in aprovados if item["id_pagamento"] not in estado["desktop"]]
+    desktop_estado = estado.setdefault("desktop", {})
+    pendentes = [item for item in aprovados if item["id_pagamento"] not in desktop_estado]
     resultados: list[dict[str, str]] = []
     total_lancados = 0
 
@@ -77,7 +83,7 @@ def executar_desktop(cfg: Config, logger: logging.Logger) -> Path:
 
         for item in aprovados:
             id_pag = item["id_pagamento"]
-            if id_pag in estado["desktop"]:
+            if id_pag in desktop_estado:
                 resultados.append({"id_pagamento": id_pag, "status": "JA_LANCADO"})
                 continue
 

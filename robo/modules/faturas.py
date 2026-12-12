@@ -202,6 +202,7 @@ def executar_faturas(cfg: Config, logger: logging.Logger) -> Path:
     df_res = (
         df_fat.groupby("razao_social", as_index=False)
         .agg(qtd_faturas=("numero", "count"), total_brl=("valor_brl", "sum"))
+        .assign(total_brl=lambda d: d["total_brl"].round(2))
         .sort_values("total_brl", ascending=False)
         if not df_fat.empty
         else pd.DataFrame(columns=["razao_social", "qtd_faturas", "total_brl"])

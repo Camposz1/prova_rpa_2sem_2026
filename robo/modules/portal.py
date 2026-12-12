@@ -13,20 +13,14 @@ from config.settings import Config
 from modules.estado import carregar_estado, registrar_item
 from modules.lote import normalizar_valor
 
-# Conferir os códigos exatos na tabela categoria -> CC do README.md da prova
 MAPA_CENTRO_CUSTO: dict[str, str] = {
-    "ti": "CC-TI",
-    "tecnologia": "CC-TI",
-    "marketing": "CC-MKT",
-    "logistica": "CC-LOG",
-    "logística": "CC-LOG",
-    "infraestrutura": "CC-INFRA",
-    "administrativo": "CC-ADM",
-    "juridico": "CC-JUR",
-    "jurídico": "CC-JUR",
-    "rh": "CC-RH",
-    "financeiro": "CC-FIN",
-    "consultoria": "CC-CONS",
+    "tecnologia": "CC-100",
+    "limpeza": "CC-200",
+    "logistica": "CC-300",
+    "logística": "CC-300",
+    "escritorio": "CC-400",
+    "escritório": "CC-400",
+    "marketing": "CC-500",
 }
 
 
@@ -78,7 +72,7 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
     aprovacoes: list[dict[str, str]] = []
 
     try:
-        # 1. Login (usando XPath)
+        # 1. Login (XPath)
         driver.get(url_login)
         wait.until(EC.presence_of_element_located((By.XPATH, "//input[@id='usuario']"))).send_keys(usuario)
         driver.find_element(By.XPATH, "//input[@id='senha']").send_keys(senha)
@@ -91,13 +85,17 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
             wait.until(EC.visibility_of_element_located((By.ID, "conteudo")))
             linhas = driver.find_elements(By.CSS_SELECTOR, "#tabela-faturas tbody tr")
             for tr in linhas:
+                valor_raw = tr.find_element(By.CSS_SELECTOR, ".valor").text.strip()
+                valor_norm = normalizar_valor(valor_raw)
+                valor_fmt = f"{valor_norm:.2f}" if valor_norm is not None else valor_raw
+
                 faturas_extraidas.append(
                     {
                         "numero": tr.find_element(By.CSS_SELECTOR, ".numero").text.strip(),
                         "fornecedor": tr.find_element(By.CSS_SELECTOR, ".fornecedor").text.strip(),
                         "cnpj": tr.find_element(By.CSS_SELECTOR, ".cnpj").text.strip(),
                         "categoria": tr.find_element(By.CSS_SELECTOR, ".categoria").text.strip(),
-                        "valor": tr.find_element(By.CSS_SELECTOR, ".valor").text.strip(),
+                        "valor": valor_fmt,
                         "vencimento": tr.find_element(By.CSS_SELECTOR, ".vencimento").text.strip(),
                     }
                 )
@@ -114,11 +112,13 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
         # 3. Aprovações com alçada, Select, iframe, confirm e nova aba
         if aprovar:
             base_portal = url_login.rsplit("/", 1)[0]
+            portal_estado = estado.setdefault("portal", {})
+
             for fat in faturas_extraidas:
                 numero = fat["numero"]
-                if numero in estado["portal"]:
+                if numero in portal_estado:
                     logger.info("Portal | %s já processada (idempotência), pulando.", numero)
-                    aprovacoes.append(estado["portal"][numero])
+                    aprovacoes.append(portal_estado[numero])
                     continue
 
                 valor_num = normalizar_valor(fat["valor"]) or 0.0
@@ -139,46 +139,41 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
                     aprovacoes.append(reg)
                     continue
 
-                driver.get(f"{base_portal}/aprovar.html?numero={numero}")
-                wait.until(
-                    lambda d: not d.find_element(By.ID, "centro-custo").get_attribute("disabled")
-                    and len(Select(d.find_element(By.ID, "centro-custo")).options) > 1
-                )
+                try:
+                    driver.get(f"{base_portal}/aprovar.html?numero={numero}")
+                    wait.until(
+                        lambda d: not d.find_element(By.ID, "centro-custo").get_attribute("disabled")
+                        and len(Select(d.find_element(By.ID, "centro-custo")).options) > 1
+                    )
 
-                cc_codigo = _selecionar_centro_custo(
-                    driver.find_element(By.ID, "centro-custo"), fat["categoria"]
-                )
+                    cc_codigo = _selecionar_centro_custo(
+                        driver.find_element(By.ID, "centro-custo"), fat["categoria"]
+                    )
 
-                # Entra no iframe de observação
-                wait.until(EC.frame_to_be_available_and_switch_to_it((By.ID, "frame-observacao")))
-                textarea = wait.until(EC.presence_of_element_located((By.ID, "observacao")))
-                textarea.clear()
-                # Conferir o texto exato pedido no README.md da prova
-                textarea.send_keys(f"Aprovado automaticamente pelo robô RPA - RA {cfg.ra_aluno}")
-                driver.switch_to.default_content()
+                    # Entra no iframe de observação
+                    wait.until(EC.frame_to_be_available_and_switch_to_it((By.ID, "frame-observacao")))
+                    textarea = wait.until(EC.presence_of_element_located((By.ID, "observacao")))
+                    textarea.clear()
+                    textarea.send_keys(f"Aprovado pelo robo - RA {cfg.ra_aluno}")
+                    driver.switch_to.default_content()
 
-                # Clica em aprovar (XPath) e aceita o confirm()
-                driver.find_element(By.XPATH, "//button[@id='aprovar']").click()
-                wait.until(EC.alert_is_present())
-                driver.switch_to.alert.accept()
+                    # Clica em aprovar (XPath) e aceita o confirm()
+                    driver.find_element(By.XPATH, "//button[@id='aprovar']").click()
+                    wait.until(EC.alert_is_present())
+                    driver.switch_to.alert.accept()
 
-                # Aguarda comprovante ou mensagem de erro de aprovação
-                wait.until(
-                    lambda d: d.find_elements(By.ID, "link-comprovante")
-                    or d.find_elements(By.ID, "erro-aprovacao")
-                )
+                    # Aguarda comprovante ou erro
+                    wait.until(
+                        lambda d: d.find_elements(By.ID, "link-comprovante")
+                        or d.find_elements(By.ID, "erro-aprovacao")
+                    )
 
-                erros = driver.find_elements(By.ID, "erro-aprovacao")
-                if erros:
-                    msg_erro = erros[0].text.strip()
-                    logger.warning("Portal | %s não aprovada: %s", numero, msg_erro)
-                    reg = {
-                        "numero": numero,
-                        "centro_custo": cc_codigo,
-                        "status": "ERRO",
-                        "protocolo": "",
-                    }
-                else:
+                    erros = driver.find_elements(By.ID, "erro-aprovacao")
+                    if erros:
+                        msg_erro = erros[0].text.strip()
+                        logger.warning("Portal | %s não aprovada: %s", numero, msg_erro)
+                        continue
+
                     aba_principal = driver.current_window_handle
                     driver.find_element(By.ID, "link-comprovante").click()
 
@@ -193,13 +188,19 @@ def executar_portal(cfg: Config, logger: logging.Logger, aprovar: bool = True) -
                     reg = {
                         "numero": numero,
                         "centro_custo": cc_codigo,
-                        "status": "APROVADO",
+                        "status": "APROVADA",
                         "protocolo": protocolo,
                     }
                     logger.info("Portal | %s aprovada (CC=%s, protocolo=%s).", numero, cc_codigo, protocolo)
+                    registrar_item(estado_path, estado, "portal", numero, reg)
+                    aprovacoes.append(reg)
 
-                registrar_item(estado_path, estado, "portal", numero, reg)
-                aprovacoes.append(reg)
+                except Exception as exc:
+                    logger.error("Portal | Falha ao aprovar fatura %s: %s", numero, exc)
+                    try:
+                        driver.switch_to.default_content()
+                    except Exception:
+                        pass
     finally:
         driver.quit()
 

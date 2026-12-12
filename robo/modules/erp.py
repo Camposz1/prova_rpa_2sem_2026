@@ -29,7 +29,7 @@ def _enviar_com_retry(
     url: str,
     payload: dict,
     headers: dict,
-    timeout: int,
+    timeout: float,
     max_retries: int,
 ) -> tuple[int, dict, int]:
     """Envia lançamento repetindo apenas em 503 ou erro de conexão/timeout."""
@@ -58,7 +58,6 @@ def _enviar_com_retry(
             return 409, dados, tentativa
 
         if resp.status_code in (400, 401) or resp.status_code >= 400:
-            # Erros definitivos não entram em retry
             raise RuntimeError(f"Status HTTP {resp.status_code}: {resp.text}")
 
         dados = resp.json() if resp.content else {}
@@ -97,7 +96,7 @@ def executar_erp(cfg: Config, logger: logging.Logger) -> Path:
             numero = str(item["numero"])
             try:
                 with lock:
-                    existente = estado["erp"].get(numero)
+                    existente = estado.setdefault("erp", {}).get(numero)
 
                 if existente is not None:
                     id_erp = existente.get("id_erp", "") if isinstance(existente, dict) else ""
@@ -117,7 +116,7 @@ def executar_erp(cfg: Config, logger: logging.Logger) -> Path:
                     "numero": numero,
                     "documento": str(item["documento"]),
                     "vencimento": str(item["vencimento"]),
-                    "valor_brl": float(item["valor_brl"]),
+                    "valor_brl": round(float(item["valor_brl"]), 2),
                 }
                 status_code, resp, tentativas = _enviar_com_retry(
                     api_url,
@@ -127,9 +126,7 @@ def executar_erp(cfg: Config, logger: logging.Logger) -> Path:
                     max_retries,
                 )
 
-                registrar_item(estado_path, estado, "erp", numero, resp)
                 id_erp = resp.get("id_erp", "") if isinstance(resp, dict) else ""
-
                 if status_code == 409:
                     logger.warning("ERP | %s já existia no servidor (409).", numero)
                     status_str = "JA_LANCADO"
@@ -138,6 +135,7 @@ def executar_erp(cfg: Config, logger: logging.Logger) -> Path:
                     status_str = "LANCADO"
 
                 with lock:
+                    registrar_item(estado_path, estado, "erp", numero, resp)
                     resultados.append(
                         {
                             "numero": numero,

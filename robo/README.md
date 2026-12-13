@@ -3,22 +3,18 @@
 **Aluno:** Gregório Gabriel de Campos  
 **RA:** 6326108  
 
-Solução modular de RPA em Python para automação ponta a ponta do fluxo de Contas a Pagar da ContaFácil BPO, cobrindo validação de lotes, coleta de catálogo, leitura de faturas em PDF com conversão cambial, lançamento em ERP (API e Desktop), aprovação em portal web e envio de relatório por e-mail.
-
----
+Este projeto é a minha solução em Python para automatizar o fluxo de Contas a Pagar da ContaFácil BPO. O robô executa desde a validação dos lotes em CSV e raspagem do catálogo até a leitura de faturas em PDF com conversão de câmbio, lançamentos no ERP (API e Desktop), aprovações no portal web e envio de resumo por e-mail.
 
 ## Pré-requisitos
 
-- Python 3.10+
-- Google Chrome instalado (para o módulo Selenium)
-- Servidor de testes da prova em execução (`sistema/servidor.py`)
-- ERP Legado aberto na tela para o módulo desktop (`sistema/erp_desktop.py`)
+- Python 3.10 ou superior
+- Google Chrome instalado (usado pelo Selenium no módulo do portal)
+- Servidor de testes da prova rodando (`sistema/servidor.py`)
+- ERP Legado aberto na tela antes de rodar o módulo desktop (`sistema/erp_desktop.py`)
 
----
+## Instalação e configuração
 
-## Instalação e Configuração
-
-1. Na pasta raiz do projeto (`prova_rpa_2sem_2026`), crie e ative o ambiente virtual e instale as dependências:
+Na pasta raiz do repositório (`prova_rpa_2sem_2026`), crie e ative o ambiente virtual e instale as dependências:
 
 ```powershell
 python -m venv .venv

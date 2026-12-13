@@ -3,7 +3,7 @@
 **Aluno:** Gregório Gabriel de Campos  
 **RA:** 6326108  
 
-Solução modular de RPA em Python para automação ponta a ponta do fluxo de Contas a Pagar da ContaFácil BPO, incluindo validação de lotes, coleta de catálogo, leitura de faturas em PDF com conversão cambial, lançamento em ERP (API e Desktop), aprovação em portal web e envio de resumo por e-mail.
+Solução modular de RPA em Python para automação ponta a ponta do fluxo de Contas a Pagar da ContaFácil BPO, cobrindo validação de lotes, coleta de catálogo, leitura de faturas em PDF com conversão cambial, lançamento em ERP (API e Desktop), aprovação em portal web e envio de relatório por e-mail.
 
 ---
 
@@ -18,7 +18,7 @@ Solução modular de RPA em Python para automação ponta a ponta do fluxo de Co
 
 ## Instalação e Configuração
 
-1. Na pasta raiz do projeto, crie e ative o ambiente virtual e instale as dependências:
+1. Na pasta raiz do projeto (`prova_rpa_2sem_2026`), crie e ative o ambiente virtual e instale as dependências:
 
 ```powershell
 python -m venv .venv
